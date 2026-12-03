@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Compass SpeakAI — English Speaking Partner</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+      70% { transform: scale(1); box-shadow: 0 0 0 14px rgba(239, 68, 68, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+    .mic-recording {
+      animation: pulse-ring 1.5s infinite;
+      background-color: #ef4444 !important;
+    }
+    .chat-scroll::-webkit-scrollbar { width: 6px; }
+    .chat-scroll::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans antialiased">
+
+  <!-- Top Header -->
+  <header class="bg-slate-900/90 border-b border-slate-800 px-4 py-3 flex items-center justify-between sticky top-0 z-20 backdrop-blur">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center font-bold text-white shadow-lg shadow-indigo-500/20">
+        CS
+      </div>
+      <div>
+        <h1 class="font-bold text-base leading-tight text-white">Compass SpeakAI</h1>
+        <p class="text-xs text-slate-400">24/7 English Speaking Partner</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button id="toggleSetupBtn" class="md:hidden px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-800 border border-slate-700 text-slate-200">
+        Settings
+      </button>
+      <button id="finishBtn" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white transition disabled:opacity-40" disabled>
+        Finish &amp; Feedback
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div class="flex-1 max-w-6xl w-full mx-auto flex flex-col md:flex-row overflow-hidden">
+
+    <!-- Sidebar Setup -->
+    <aside id="setupPanel" class="w-full md:w-80 bg-slate-900/60 border-b md:border-b-0 md:border-r border-slate-800 p-4 space-y-4 overflow-y-auto">
+      <div>
+        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">1. Your Level</label>
+        <select id="levelSelect" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+          <option value="A1">A1 — Beginner (Simple &amp; Slow)</option>
+          <option value="A2" selected>A2 — Elementary (Grades 7–9)</option>
+          <option value="B1">B1 — Intermediate (Grades 9–10)</option>
+          <option value="IELTS">IELTS Speaking (Parts 1–3)</option>
+        </select>
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">2. Roleplay Mission</label>
+        <select id="scenarioSelect" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+          <option value="cafe">Ordering Lunch (50,000 UZS Budget)</option>
+          <option value="school">School Life, Friends &amp; Social Media</option>
+          <option value="routine">Daily Routine &amp; Weekend Plans</option>
+          <option value="travel">At the Airport &amp; Hotel Check-in</option>
+          <option value="doctor">At the Pharmacy / Feeling Unwell</option>
+          <option value="ielts_p1">IELTS Mock Interview (Hometown &amp; Study)</option>
+        </select>
+      </div>
+
+      <div class="pt-2 border-t border-slate-800 space-y-3">
+        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400">3. Tutor Voice &amp; Speed</label>
+        <div class="flex gap-2">
+          <select id="voiceSelect" class="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
+            <option value="Aoede">Aoede (Warm Tutor)</option>
+            <option value="Puck">Puck (Energetic)</option>
+            <option value="Kore">Kore (Clear &amp; Calm)</option>
+            <option value="Charon">Charon (IELTS Examiner)</option>
+            <option value="Fenrir">Fenrir (Casual Chat)</option>
+          </select>
+          <button id="previewVoiceBtn" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl text-xs font-medium text-indigo-300">
+            Test
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between text-xs text-slate-300">
+          <span>Speed: <strong id="speedLabel">0.95x</strong></span>
+          <input id="speedRange" type="range" min="0.75" max="1.20" step="0.05" value="0.95" class="w-32 accent-indigo-500" />
+        </div>
+
+        <label class="flex items-center justify-between text-xs text-slate-300 cursor-pointer">
+          <span>Auto-speak AI replies</span>
+          <input id="autoSpeakToggle" type="checkbox" checked class="w-4 h-4 accent-indigo-500 rounded" />
+        </label>
+      </div>
+
+      <button id="startSessionBtn" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-semibold text-sm text-white shadow-lg shadow-indigo-600/20 transition">
+        Start / Restart Practice
+      </button>
+
+      <div id="browserWarning" class="hidden p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200 leading-relaxed">
+        Voice recognition works best in <strong>Chrome</strong> (Android/PC) or <strong>Safari</strong> (iPhone). If opened inside Telegram, tap <strong>⋮ &rarr; Open in Browser</strong>.
+      </div>
+    </aside>
+
+    <!-- Chat & Speaking Area -->
+    <main class="flex-1 flex flex-col h-[calc(100vh-57px)] md:h-[calc(100vh-57px)]">
+      <!-- Messages List -->
+      <div id="chatContainer" class="flex-1 p-4 space-y-4 overflow-y-auto chat-scroll">
+        <div class="max-w-md mx-auto text-center py-10 space-y-3">
+          <div class="w-14 h-14 rounded-2xl bg-indigo-500/10 border border-indigo-500/30 text-indigo-400 flex items-center justify-center mx-auto text-2xl">
+            🎙️
+          </div>
+          <h2 class="text-lg font-bold text-white">Ready to practice English?</h2>
+          <p class="text-sm text-slate-400">Choose your level and mission, then press <strong>Start / Restart Practice</strong>. Tap the microphone button to speak!</p>
+        </div>
+      </div>
+
+      <!-- Hint Drawer -->
+      <div id="hintBox" class="hidden mx-4 mb-2 p-3 rounded-xl bg-indigo-950/70 border border-indigo-500/30 text-xs text-indigo-200 flex items-center justify-between gap-3">
+        <span id="hintText">Loading phrase ideas...</span>
+        <button id="closeHintBtn" class="text-slate-400 hover:text-white">&times;</button>
+      </div>
+
+      <!-- Bottom Input Bar -->
+      <div class="p-3 bg-slate-900 border-t border-slate-800 space-y-2">
+        <div class="flex items-center justify-between px-1">
+          <button id="needHintBtn" class="text-xs text-indigo-400 hover:text-indigo-300 font-medium disabled:opacity-40" disabled>
+            💡 Need a Hint?
+          </button>
+          <span id="micStatus" class="text-xs text-slate-400">Tap mic to speak</span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="micBtn" title="Speak" class="w-12 h-12 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white flex items-center justify-center shrink-0 shadow-lg transition disabled:opacity-40" disabled>
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z" />
+            </svg>
+          </button>
+
+          <input id="textInput" type="text" placeholder="Speak or type your reply in English..." class="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-indigo-500" disabled />
+
+          <button id="sendBtn" class="px-4 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-sm font-semibold text-white transition disabled:opacity-40" disabled>
+            Send
+          </button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Scorecard Modal -->
+  <div id="scorecardModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-5 space-y-4 max-h-[90vh] overflow-y-auto shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 class="text-lg font-bold text-white">Your Speaking Feedback</h3>
+        <button id="closeModalBtn" class="text-slate-400 hover:text-white text-xl">&times;</button>
+      </div>
+
+      <div id="scorecardContent" class="space-y-3 text-sm text-slate-200">
+        <p class="text-slate-400 animate-pulse">Analyzing your conversation...</p>
+      </div>
+
+      <div class="flex gap-2 pt-2">
+        <button id="downloadTxtBtn" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white border border-slate-700">
+          Download Transcript (.txt)
+        </button>
+        <button id="newPracticeBtn" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white">
+          Practice Again
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // State
+    let conversationHistory = [];
+    let sessionActive = false;
+    let isRecording = false;
+    let recognition = null;
+    const audioCache = new Map();
+    let currentAudio = null;
+
+    // DOM Elements
+    const levelSelect = document.getElementById('levelSelect');
+    const scenarioSelect = document.getElementById('scenarioSelect');
+    const voiceSelect = document.getElementById('voiceSelect');
+    const speedRange = document.getElementById('speedRange');
+    const speedLabel = document.getElementById('speedLabel');
+    const autoSpeakToggle = document.getElementById('autoSpeakToggle');
+    const startSessionBtn = document.getElementById('startSessionBtn');
+    const finishBtn = document.getElementById('finishBtn');
+    const chatContainer = document.getElementById('chatContainer');
+    const micBtn = document.getElementById('micBtn');
+    const micStatus = document.getElementById('micStatus');
+    const textInput = document.getElementById('textInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const needHintBtn = document.getElementById('needHintBtn');
+    const hintBox = document.getElementById('hintBox');
+    const hintText = document.getElementById('hintText');
+    const closeHintBtn = document.getElementById('closeHintBtn');
+    const previewVoiceBtn = document.getElementById('previewVoiceBtn');
+    const toggleSetupBtn = document.getElementById('toggleSetupBtn');
+    const setupPanel = document.getElementById('setupPanel');
+    const scorecardModal = document.getElementById('scorecardModal');
+    const scorecardContent = document.getElementById('scorecardContent');
+    const closeModalBtn = document.getElementById('closeModalBtn');
+    const downloadTxtBtn = document.getElementById('downloadTxtBtn');
+    const newPracticeBtn = document.getElementById('newPracticeBtn');
+    const browserWarning = document.getElementById('browserWarning');
+
+    const SCENARIOS = {
+      cafe: 'You are a friendly cafe cashier in Tashkent. The student has a 50,000 UZS budget to order food and a drink. Menu: Plov (28,000), Shashlik (22,000), Burger (25,000), Fries (12,000), Green Tea (6,000), Cola (10,000).',
+      school: 'You are a friendly classmate chatting after lessons about school subjects, favorite teachers, hobbies, and social media.',
+      routine: 'You are an English speaking buddy asking about the student’s daily morning routine, after-school activities, and weekend plans.',
+      travel: 'You are a hotel receptionist checking the student into a hotel room and answering questions about breakfast and Wi-Fi.',
+      doctor: 'You are a helpful pharmacist asking about the student’s mild cold/headache symptoms and giving simple advice.',
+      ielts_p1: 'You are a polite IELTS Speaking Examiner conducting a mock test. Ask one realistic Part 1 or Part 2 follow-up question at a time.'
+    };
+
+    function getSystemPrompt() {
+      const level = levelSelect.value;
+      const mission = SCENARIOS[scenarioSelect.value];
+      const levelRules = {
+        A1: 'Use strictly A1 Beginner vocabulary and present simple/continuous. Max 1–2 very short sentences (under 12 words each).',
+        A2: 'Use A2 Elementary vocabulary. Keep replies to 2 short, clear sentences (under 16 words each).',
+        B1: 'Use natural B1 Intermediate English. Keep replies concise (2–3 sentences).',
+        IELTS: 'Act as an encouraging IELTS examiner. Ask clear follow-up questions to help the student extend their answers.'
+      };
+
+      return `You are an encouraging English speaking partner for Compass School students in Uzbekistan.
+ROLEPLAY MISSION: ${mission}
+LEVEL RULE: ${levelRules[level]}
+PEDAGOGICAL RULES:
+1. Never lecture grammar during chat. If the student makes an error, naturally model the correct form in your reply (recasting).
+2. Always end your turn with ONE simple, engaging question to keep the student talking.
+3. If the student types or speaks in Uzbek or Russian, kindly give them the exact English phrase they need and ask them to try saying it.
+4. Keep responses concise so spoken audio stays quick and natural.`;
+    }
+
+    // Speech Recognition Setup
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      browserWarning.classList.remove('hidden');
+      micStatus.textContent = 'Mic unsupported here — type below or open in Chrome/Safari';
+    } else {
+      recognition = new SpeechRecognition();
+      recognition.lang = 'en-US';
+      recognition.interimResults = true;
+      recognition.continuous = false;
+
+      recognition.onstart = () => {
+        isRecording = true;
+        micBtn.classList.add('mic-recording');
+        micStatus.textContent = 'Listening... speak now';
+      };
+
+      recognition.onresult = (event) => {
+        let transcript = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          transcript += event.results[i][0].transcript;
+        }
+        textInput.value = transcript;
+      };
+
+      recognition.onerror = (event) => {
+        isRecording = false;
+        micBtn.classList.remove('mic-recording');
+        if (event.error === 'not-allowed') {
+          micStatus.textContent = 'Mic blocked — allow microphone in browser settings';
+          browserWarning.classList.remove('hidden');
+        } else {
+          micStatus.textContent = 'Could not hear clearly — try again or type';
+        }
+      };
+
+      recognition.onend = () => {
+        isRecording = false;
+        micBtn.classList.remove('mic-recording');
+        micStatus.textContent = 'Tap mic to speak';
+        if (textInput.value.trim()) {
+          handleSendMessage();
+        }
+      };
+    }
+
+    // Convert 24kHz 16-bit PCM base64 to playable WAV Blob URL
+    function pcmBase64ToWavUrl(base64Pcm, sampleRate = 24000) {
+      const binaryString = atob(base64Pcm);
+      const pcmLength = binaryString.length;
+      const buffer = new ArrayBuffer(44 + pcmLength);
+      const view = new DataView(buffer);
+
+      const writeStr = (offset, str) => {
+        for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+      };
+
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + pcmLength, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true); // PCM
+      view.setUint16(22, 1, true); // Mono
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, 'data');
+      view.setUint32(40, pcmLength, true);
+
+      const bytes = new Uint8Array(buffer, 44);
+      for (let i = 0; i < pcmLength; i++) {
+        bytes[i] = binaryString.charCodeAt(i);
+      }
+
+      return URL.createObjectURL(new Blob([buffer], { type: 'audio/wav' }));
+    }
+
+    function fallbackBrowserSpeak(text) {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'en-US';
+      utter.rate = parseFloat(speedRange.value);
+      window.speechSynthesis.speak(utter);
+    }
+
+    async function speakText(text, btnEl = null) {
+      if (currentAudio) {
+        currentAudio.pause();
+        currentAudio = null;
+      }
+
+      const cacheKey = `${voiceSelect.value}::${text}`;
+      if (btnEl) btnEl.textContent = '⏳ Loading...';
+
+      try {
+        let wavUrl = audioCache.get(cacheKey);
+        if (!wavUrl) {
+          const res = await fetch('/api/tts', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text, voiceName: voiceSelect.value })
+          });
+          if (!res.ok) throw new Error('TTS fallback');
+          const data = await res.json();
+          wavUrl = pcmBase64ToWavUrl(data.audioBase64, 24000);
+          audioCache.set(cacheKey, wavUrl);
+        }
+
+        const audio = new Audio(wavUrl);
+        audio.playbackRate = parseFloat(speedRange.value);
+        currentAudio = audio;
+        if (btnEl) btnEl.textContent = '🔊 Playing...';
+        audio.onended = () => { if (btnEl) btnEl.textContent = '🔊 Replay'; };
+        await audio.play();
+      } catch (e) {
+        if (btnEl) btnEl.textContent = '🔊 Replay';
+        fallbackBrowserSpeak(text);
+      }
+    }
+
+    function appendMessage(role, text) {
+      const wrapper = document.createElement('div');
+      wrapper.className = role === 'user' ? 'flex justify-end' : 'flex justify-start';
+
+      const bubble = document.createElement('div');
+      bubble.className = role === 'user'
+        ? 'max-w-[82%] rounded-2xl rounded-br-sm bg-indigo-600 text-white px-4 py-3 text-sm shadow'
+        : 'max-w-[85%] rounded-2xl rounded-bl-sm bg-slate-800 border border-slate-700 text-slate-100 px-4 py-3 text-sm shadow space-y-2';
+
+      const p = document.createElement('p');
+      p.className = 'leading-relaxed';
+      p.textContent = text;
+      bubble.appendChild(p);
+
+      if (role === 'model') {
+        const actions = document.createElement('div');
+        actions.className = 'flex items-center gap-3 pt-1 border-t border-slate-700/70 text-xs';
+
+        const replayBtn = document.createElement('button');
+        replayBtn.className = 'text-indigo-300 hover:text-indigo-200 font-medium';
+        replayBtn.textContent = '🔊 Replay';
+        replayBtn.onclick = () => speakText(text, replayBtn);
+
+        const uzBtn = document.createElement('button');
+        uzBtn.className = 'text-slate-400 hover:text-slate-200';
+        uzBtn.textContent = '🇺🇿 Uzbek Help';
+        uzBtn.onclick = async () => {
+          uzBtn.textContent = 'Translating...';
+          const res = await fetch('/api/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ role: 'user', parts: [{ text: `Translate this English tutor message into natural Uzbek so an elementary student understands it: "${text}"` }] }]
+            })
+          });
+          const data = await res.json();
+          const uzNote = document.createElement('p');
+          uzNote.className = 'text-xs text-amber-300/90 bg-slate-900/60 p-2 rounded-lg';
+          uzNote.textContent = data.text || 'Tarjima yuklanmadi.';
+          bubble.appendChild(uzNote);
+          uzBtn.remove();
+        };
+
+        actions.appendChild(replayBtn);
+        actions.appendChild(uzBtn);
+        bubble.appendChild(actions);
+
+        if (autoSpeakToggle.checked) {
+          speakText(text, replayBtn);
+        }
+      }
+
+      wrapper.appendChild(bubble);
+      chatContainer.appendChild(wrapper);
+      chatContainer.scrollTop = chatContainer.scrollHeight;
+    }
+
+    async function callChatAPI(userPromptText) {
+      conversationHistory.push({ role: 'user', parts: [{ text: userPromptText }] });
+
+      const typingEl = document.createElement('div');
+      typingEl.className = 'text-xs text-slate-400 italic px-2';
+      typingEl.textContent = 'Tutor is thinking...';
+      chatContainer.appendChild(typingEl);
+      chatContainer.scrollTop = chatContainer.scrollHeight;
+
+      try {
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: getSystemPrompt() }] },
+            contents: conversationHistory,
+            generationConfig: { temperature: 0.7, maxOutputTokens: 250 }
+          })
+        });
+
+        const data = await res.json();
+        typingEl.remove();
+
+        if (!res.ok) throw new Error(data.error || 'Server error');
+
+        const reply = data.text.trim();
+        conversationHistory.push({ role: 'model', parts: [{ text: reply }] });
+        appendMessage('model', reply);
+      } catch (err) {
+        typingEl.remove();
+        appendMessage('model', `Connection issue: ${err.message}. Please try again.`);
+      }
+    }
+
+    async function startPractice() {
+      conversationHistory = [];
+      chatContainer.innerHTML = '';
+      hintBox.classList.add('hidden');
+      sessionActive = true;
+
+      textInput.disabled = false;
+      sendBtn.disabled = false;
+      finishBtn.disabled = false;
+      needHintBtn.disabled = false;
+      if (recognition) micBtn.disabled = false;
+
+      if (window.innerWidth < 768) {
+        setupPanel.classList.add('hidden');
+      }
+
+      await callChatAPI('Hello! Let us start the roleplay. Greet me warmly and ask your first question.');
+    }
+
+    async function handleSendMessage() {
+      const msg = textInput.value.trim();
+      if (!msg || !sessionActive) return;
+      textInput.value = '';
+      hintBox.classList.add('hidden');
+      appendMessage('user', msg);
+      await callChatAPI(msg);
+    }
+
+    // Event Listeners
+    speedRange.addEventListener('input', () => {
+      speedLabel.textContent = `${parseFloat(speedRange.value).toFixed(2)}x`;
+    });
+
+    toggleSetupBtn.addEventListener('click', () => {
+      setupPanel.classList.toggle('hidden');
+    });
+
+    startSessionBtn.addEventListener('click', startPractice);
+
+    previewVoiceBtn.addEventListener('click', () => {
+      speakText('Hello! I am your Compass School speaking partner. Let us practice English together!', previewVoiceBtn);
+    });
+
+    micBtn.addEventListener('click', () => {
+      if (!recognition) return;
+      if (isRecording) {
+        recognition.stop();
+      } else {
+        textInput.value = '';
+        recognition.start();
+      }
+    });
+
+    sendBtn.addEventListener('click', handleSendMessage);
+    textInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') handleSendMessage();
+    });
+
+    needHintBtn.addEventListener('click', async () => {
+      hintBox.classList.remove('hidden');
+      hintText.textContent = 'Generating 2 easy starter phrases...';
+      const lastAiMsg = [...conversationHistory].reverse().find(m => m.role === 'model')?.parts?.[0]?.text || '';
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{
+            role: 'user',
+            parts: [{ text: `The English tutor just asked: "${lastAiMsg}". Give a ${levelSelect.value} student 2 short starter sentence templates they can fill in to reply. Keep it under 25 words total.` }]
+          }]
+        })
+      });
+      const data = await res.json();
+      hintText.textContent = data.text || 'Try: "I would like..." or "In my opinion..."';
+    });
+
+    closeHintBtn.addEventListener('click', () => hintBox.classList.add('hidden'));
+
+    finishBtn.addEventListener('click', async () => {
+      scorecardModal.classList.remove('hidden');
+      scorecardContent.innerHTML = '<p class="text-slate-400 animate-pulse">Evaluating your speaking session...</p>';
+
+      const transcript = conversationHistory
+        .slice(1)
+        .map(m => `${m.role === 'user' ? 'Student' : 'Tutor'}: ${m.parts[0].text}`)
+        .join('
+');
+
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{
+            role: 'user',
+            parts: [{
+              text: `Evaluate this ${levelSelect.value} English student's speaking practice transcript and return ONLY clean HTML using 3 cards (1. What You Did Great, 2. Better Vocabulary Upgrades, 3. Gentle Grammar Fixes). Keep language encouraging and clear:
+
+${transcript}`
+            }]
+          }]
+        })
+      });
+
+      const data = await res.json();
+      scorecardContent.innerHTML = data.text || '<p>Great effort practicing today!</p>';
+    });
+
+    closeModalBtn.addEventListener('click', () => scorecardModal.classList.add('hidden'));
+    newPracticeBtn.addEventListener('click', () => {
+      scorecardModal.classList.add('hidden');
+      startPractice();
+    });
+
+    downloadTxtBtn.addEventListener('click', () => {
+      const lines = conversationHistory
+        .slice(1)
+        .map(m => `${m.role === 'user' ? 'Student' : 'AI Tutor'}: ${m.parts[0].text}`)
+        .join('
+
+');
+      const blob = new Blob([`Compass SpeakAI Practice Transcript (${levelSelect.value})
+
+${lines}`], { type: 'text/plain' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `compass-speaking-${new Date().toISOString().slice(0, 10)}.txt`;
+      a.click();
+    });
+  </script>
+</body>
+</html>
