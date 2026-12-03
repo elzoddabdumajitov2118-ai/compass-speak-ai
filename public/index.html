@@ -174,7 +174,6 @@
   </div>
 
   <script>
-    // State
     let conversationHistory = [];
     let sessionActive = false;
     let isRecording = false;
@@ -182,7 +181,6 @@
     const audioCache = new Map();
     let currentAudio = null;
 
-    // DOM Elements
     const levelSelect = document.getElementById('levelSelect');
     const scenarioSelect = document.getElementById('scenarioSelect');
     const voiceSelect = document.getElementById('voiceSelect');
@@ -229,17 +227,18 @@
         IELTS: 'Act as an encouraging IELTS examiner. Ask clear follow-up questions to help the student extend their answers.'
       };
 
-      return `You are an encouraging English speaking partner for Compass School students in Uzbekistan.
-ROLEPLAY MISSION: ${mission}
-LEVEL RULE: ${levelRules[level]}
-PEDAGOGICAL RULES:
-1. Never lecture grammar during chat. If the student makes an error, naturally model the correct form in your reply (recasting).
-2. Always end your turn with ONE simple, engaging question to keep the student talking.
-3. If the student types or speaks in Uzbek or Russian, kindly give them the exact English phrase they need and ask them to try saying it.
-4. Keep responses concise so spoken audio stays quick and natural.`;
+      return [
+        'You are an encouraging English speaking partner for Compass School students in Uzbekistan.',
+        'ROLEPLAY MISSION: ' + mission,
+        'LEVEL RULE: ' + levelRules[level],
+        'PEDAGOGICAL RULES:',
+        '1. Never lecture grammar during chat. If the student makes an error, naturally model the correct form in your reply (recasting).',
+        '2. Always end your turn with ONE simple, engaging question to keep the student talking.',
+        '3. If the student types or speaks in Uzbek or Russian, kindly give them the exact English phrase they need and ask them to try saying it.',
+        '4. Keep responses concise so spoken audio stays quick and natural.'
+      ].join('\n');
     }
 
-    // Speech Recognition Setup
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) {
       browserWarning.classList.remove('hidden');
@@ -285,7 +284,6 @@ PEDAGOGICAL RULES:
       };
     }
 
-    // Convert 24kHz 16-bit PCM base64 to playable WAV Blob URL
     function pcmBase64ToWavUrl(base64Pcm, sampleRate = 24000) {
       const binaryString = atob(base64Pcm);
       const pcmLength = binaryString.length;
@@ -301,8 +299,8 @@ PEDAGOGICAL RULES:
       writeStr(8, 'WAVE');
       writeStr(12, 'fmt ');
       view.setUint32(16, 16, true);
-      view.setUint16(20, 1, true); // PCM
-      view.setUint16(22, 1, true); // Mono
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
       view.setUint32(24, sampleRate, true);
       view.setUint32(28, sampleRate * 2, true);
       view.setUint16(32, 2, true);
@@ -333,7 +331,7 @@ PEDAGOGICAL RULES:
         currentAudio = null;
       }
 
-      const cacheKey = `${voiceSelect.value}::${text}`;
+      const cacheKey = voiceSelect.value + '::' + text;
       if (btnEl) btnEl.textContent = '⏳ Loading...';
 
       try {
@@ -394,7 +392,7 @@ PEDAGOGICAL RULES:
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              contents: [{ role: 'user', parts: [{ text: `Translate this English tutor message into natural Uzbek so an elementary student understands it: "${text}"` }] }]
+              contents: [{ role: 'user', parts: [{ text: 'Translate this English tutor message into natural Uzbek so an elementary student understands it: "' + text + '"' }] }]
             })
           });
           const data = await res.json();
@@ -449,7 +447,7 @@ PEDAGOGICAL RULES:
         appendMessage('model', reply);
       } catch (err) {
         typingEl.remove();
-        appendMessage('model', `Connection issue: ${err.message}. Please try again.`);
+        appendMessage('model', 'Connection issue: ' + err.message + '. Please try again.');
       }
     }
 
@@ -481,9 +479,8 @@ PEDAGOGICAL RULES:
       await callChatAPI(msg);
     }
 
-    // Event Listeners
     speedRange.addEventListener('input', () => {
-      speedLabel.textContent = `${parseFloat(speedRange.value).toFixed(2)}x`;
+      speedLabel.textContent = parseFloat(speedRange.value).toFixed(2) + 'x';
     });
 
     toggleSetupBtn.addEventListener('click', () => {
@@ -521,7 +518,7 @@ PEDAGOGICAL RULES:
         body: JSON.stringify({
           contents: [{
             role: 'user',
-            parts: [{ text: `The English tutor just asked: "${lastAiMsg}". Give a ${levelSelect.value} student 2 short starter sentence templates they can fill in to reply. Keep it under 25 words total.` }]
+            parts: [{ text: 'The English tutor just asked: "' + lastAiMsg + '". Give a ' + levelSelect.value + ' student 2 short starter sentence templates they can fill in to reply. Keep it under 25 words total.' }]
           }]
         })
       });
@@ -537,9 +534,8 @@ PEDAGOGICAL RULES:
 
       const transcript = conversationHistory
         .slice(1)
-        .map(m => `${m.role === 'user' ? 'Student' : 'Tutor'}: ${m.parts[0].text}`)
-        .join('
-');
+        .map(m => (m.role === 'user' ? 'Student' : 'Tutor') + ': ' + m.parts[0].text)
+        .join('\n');
 
       const res = await fetch('/api/chat', {
         method: 'POST',
@@ -548,9 +544,7 @@ PEDAGOGICAL RULES:
           contents: [{
             role: 'user',
             parts: [{
-              text: `Evaluate this ${levelSelect.value} English student's speaking practice transcript and return ONLY clean HTML using 3 cards (1. What You Did Great, 2. Better Vocabulary Upgrades, 3. Gentle Grammar Fixes). Keep language encouraging and clear:
-
-${transcript}`
+              text: 'Evaluate this ' + levelSelect.value + ' English student speaking practice transcript and return ONLY clean HTML using 3 cards (1. What You Did Great, 2. Better Vocabulary Upgrades, 3. Gentle Grammar Fixes). Keep language encouraging and clear:\n\n' + transcript
             }]
           }]
         })
@@ -569,16 +563,12 @@ ${transcript}`
     downloadTxtBtn.addEventListener('click', () => {
       const lines = conversationHistory
         .slice(1)
-        .map(m => `${m.role === 'user' ? 'Student' : 'AI Tutor'}: ${m.parts[0].text}`)
-        .join('
-
-');
-      const blob = new Blob([`Compass SpeakAI Practice Transcript (${levelSelect.value})
-
-${lines}`], { type: 'text/plain' });
+        .map(m => (m.role === 'user' ? 'Student' : 'AI Tutor') + ': ' + m.parts[0].text)
+        .join('\n\n');
+      const blob = new Blob(['Compass SpeakAI Practice Transcript (' + levelSelect.value + ')\n\n' + lines], { type: 'text/plain' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `compass-speaking-${new Date().toISOString().slice(0, 10)}.txt`;
+      a.download = 'compass-speaking-' + new Date().toISOString().slice(0, 10) + '.txt';
       a.click();
     });
   </script>
